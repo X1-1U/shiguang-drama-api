@@ -3,7 +3,7 @@
 平常由家裡的 ImmortalWrt 路由器跑 `tools/router-run.sh`（cron 每 3 小時）：檢測正常就只寫 `status.json`；
 接口失效或上游有可疑改動時才叫 Claude Code 照這份文件處理。
 
-目標：讓「拾光短劇」App 的紅果短劇接口保持能用。手機端只能熱更新這個倉庫裡的
+目標：讓紅果短劇接口保持能用。同一份接口包給三個 App 用：安卓「拾光短劇」、Apple TV 與 iPhone 的「拾光」短劇分區。手機端只能熱更新這個倉庫裡的
 `hongguo-module.js` 與 `patch.js`；其餘流程寫死在 App 的 Kotlin 裡，`tools/check.mjs` 是它的忠實翻版。
 
 ## 每次執行
@@ -31,7 +31,7 @@
   `registerUrl`、`activateUrl`、`mediaReferer`、`webBase`，以及覆蓋用的 `registerHeader`、`registerQuery`、`videoTabExtra`。
 - `playbackQuery`、`playbackV5Medusa`（覆寫上游模組的同名函式）、`__shiguangSign(base, deviceId, installId, cdid, egdi, body|null, extra, nowMs)`
   —— 回傳 `JSON.stringify({url, headers})`，App 和 check.mjs 都靠這個介面，簽名不能改。
-- JS 跑在 Android 的 QuickJS 上（ES2020，沒有 Node API、沒有 fetch）；只能用 `host.md5/randomBytes/utf8Encode/utf8Decode/hexEncode/hexDecode/base64Encode/base64Decode`。
+- JS 同時跑在 Android 的 QuickJS 和 Apple 的 JavaScriptCore 上（寫 ES2020，沒有 Node API、沒有 fetch）；只能用 `host.md5/randomBytes/utf8Encode/utf8Decode/hexEncode/hexDecode/base64Encode/base64Decode`。
 
 ## 規矩
 
