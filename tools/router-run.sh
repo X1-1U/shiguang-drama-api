@@ -20,7 +20,9 @@ exec >> "$LOG" 2>&1
 echo "===== $(date '+%F %T') ====="
 
 cd "$R" || exit 1
-git remote set-url origin git@github.com:X1-1U/shiguang-drama-api.git
+# 拉用 https（公開倉庫不用金鑰），推用 SSH 部署金鑰
+git remote set-url origin https://github.com/X1-1U/shiguang-drama-api.git
+PUSH=git@github.com:X1-1U/shiguang-drama-api.git
 git config user.name "ImmortalWrt 接口維護"
 git config user.email "duanju-router@users.noreply.github.com"
 git fetch -q origin && git reset -q --hard origin/main || { echo "拉不到倉庫"; exit 1; }
@@ -54,7 +56,7 @@ $check
 $news
 
 注意：這台路由器在台灣家用網路，連得到紅果；跑 check 不需要代理設定。不能用推播通知。
-修好且 check 通過後：node tools/publish.mjs "<給手機使用者看的一句繁體中文說明>"，然後 node tools/upstream.mjs --update，git add -A、commit（繁體中文訊息）、git push origin HEAD:main。
+修好且 check 通過後：node tools/publish.mjs "<給手機使用者看的一句繁體中文說明>"，然後 node tools/upstream.mjs --update，git add -A、commit（繁體中文訊息）、git push git@github.com:X1-1U/shiguang-drama-api.git HEAD:main（GIT_SSH_COMMAND 已設好部署金鑰）。
 修不好或需要改 App 的 Kotlin：什麼都不要發佈，只在最後一行輸出「需要更新 APK：<原因>」或「修不好：<原因>」。
 只是上游有改動但接口沒壞、也不需要跟：node tools/upstream.mjs --update 後 commit 並 push。"
     timeout 1800 claude -p "$prompt" --model claude-opus-5-5 \
@@ -85,7 +87,7 @@ if [ "$old" != "$result|$message|${now:0:10}" ]; then
     const fs=require("fs");
     fs.writeFileSync("status.json", JSON.stringify({checked: process.argv[1], result: process.argv[2], message: process.argv[3],
       version: require("./api.json").version}, null, 2)+"\n");' "$now" "$result" "$message"
-  git add -A && git commit -qm "維護狀態：$message" && git push -q origin HEAD:main && echo "已推送狀態"
+  git add -A && git commit -qm "維護狀態：$message" && { git push -q "$PUSH" HEAD:main && echo "已推送狀態"; } || echo "推送失敗（部署金鑰還沒加？）"
 fi
 echo "結果：$result $message"
 # 日誌只留最後 2000 行
