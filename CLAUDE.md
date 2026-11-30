@@ -5,7 +5,7 @@
 
 ## 每次執行
 
-1. `node tools/check.mjs`。
+1. `node tools/check.mjs`（雲端環境有 HTTPS_PROXY 時要加 `NODE_USE_ENV_PROXY=1`，有 /root/.ccr/ca-bundle.crt 時再加 `NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`）。
 2. 讀三個上游的 commits.atom，跟 `upstream-seen.json` 比較，列出新提交：
    - https://github.com/OOIUa/hongguo-android/commits.atom （Kotlin，GPL-3.0，最常先修好）
    - https://github.com/jackotom/hongguo-drama/commits.atom （JS 桌面版，GPL-3.0，已宣布暫停維護）
@@ -18,8 +18,9 @@
      反覆跑 `node tools/check.mjs` 直到通過。
 4. 有改接口檔時：`python3 tools/publish.py "<一句中文說明，給手機上的使用者看>"`，然後 commit（繁體中文訊息）並 push 到 main。
    手機 App 下次啟動就會跳「短劇接口有更新」。
-5. 修不好，或修法需要改 App 本身（Kotlin）：在這個倉庫開一個 issue，標題「需要更新 APK：<原因>」，
-   內容寫清楚壞在哪一步、上游怎麼修的、App 要改什麼。**不要**發佈沒通過檢測的接口包。
+5. 修不好，或修法需要改 App 本身（Kotlin）：用推播通知（PushNotification）告訴使用者「需要更新 APK：<原因>」，
+   並在最後的回報寫清楚壞在哪一步、上游怎麼修的、App 要改什麼。**不要**發佈沒通過檢測的接口包。
+   （雲端的 GitHub 權限不能開 issue，別試。）
 
 ## patch.js 能改什麼
 
