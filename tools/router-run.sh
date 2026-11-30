@@ -47,6 +47,8 @@ else
     result="broken"; message="接口失效，但路由器還沒設定 Claude 權杖，沒辦法自動修"
   else
     echo "--- 叫 Claude 處理（檢測 $([ $ok -eq 0 ] && echo 通過 || echo 失敗)，可疑上游提交 $suspicious 筆）"
+    # 先把 Claude Code 更新到最新版（舊版可能不支援指定的模型）
+    npm install -g @anthropic-ai/claude-code@latest --loglevel=error >/dev/null 2>&1
     before=$(git rev-parse HEAD)
     prompt="你在 ImmortalWrt 路由器上維護「拾光短劇」的紅果接口包（這個倉庫）。照 CLAUDE.md 的每日接口維護流程做完一輪。
 這一輪 tools/check.mjs 的結果（exit $ok）：
