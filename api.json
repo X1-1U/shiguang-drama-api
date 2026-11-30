@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "date": "2026-11-30",
+  "note": "初版（與 APK 內建相同）",
+  "files": {
+    "hongguo-module.js": {
+      "url": "hongguo-module.js",
+      "sha256": "66a7a6d296b274d30f060ec2dfce5e4015be09ae0655eb505f8a348c9612f1d1"
+    },
+    "patch.js": {
+      "url": "patch.js",
+      "sha256": "978aa41474b90fbd3550dd2f0027c5355c414d26415b18db21896d4b7237ff08"
+    }
+  },
+  "minAppVersion": 1,
+  "upstreams": [
+    "OOIUa/hongguo-android",
+    "jackotom/hongguo-drama",
+    "Xanerix/guoapp@main:native/core"
+  ]
+}
