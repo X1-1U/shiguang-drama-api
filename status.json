@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-02 15:26",
-  "result": "broken",
-  "message": "修不好：播放地址所有路線（video_tab、multi_video_model、上游新的單集 video_model/v1）都回 200 空白；上游修法需要改 App 的 Kotlin（新接口的 gzip 正文與 PlayerSign/AES），而且在這台路由器上實測也拿不到播放地址，疑似紅果對新裝置加強播放風控",
+  "checked": "2026-12-02 18:17",
+  "result": "ok",
+  "message": "接口正常（已看過上游改動）",
   "version": 1
 }
