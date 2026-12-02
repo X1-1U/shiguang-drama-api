@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-02 21:18",
-  "result": "broken",
-  "message": "修不好：播放地址所有路線（video_tab、multi_video_model，以及上游 v0.8.5 新的單集 video_model/v1 加 gzip 與 PlayerSign）在這台路由器都回 200 空白，上游自己也說部分分集仍會空回應；疑似紅果播放風控，patch.js 無法處理，等上游或風控放寬",
+  "checked": "2026-12-03 00:18",
+  "result": "ok",
+  "message": "接口正常（已看過上游改動）",
   "version": 1
 }
