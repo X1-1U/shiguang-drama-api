@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-03 09:19",
-  "result": "broken",
-  "message": "修不好：播放地址兩條路線（video_tab、multi_video_model）在所有主機、所有劇都回空白，上游沒有新修法；疑似紅果播放風控（12/02 已出現兩次並自行恢復），patch.js 無法處理，持續不恢復就要照上游 v0.8.5 改 App 的 Kotlin（單集 video_model/v1 加 gzip 與 PlayerSign）",
+  "checked": "2026-12-03 12:17",
+  "result": "ok",
+  "message": "接口正常",
   "version": 1
 }
