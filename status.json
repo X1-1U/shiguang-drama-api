@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-11 09:17",
-  "result": "broken",
-  "message": "接口失效，自動修復沒成功：✗ 裝置註冊（844 ms）註冊 HTTP 444",
+  "checked": "2026-12-11 12:17",
+  "result": "ok",
+  "message": "接口正常",
   "version": 1
 }
