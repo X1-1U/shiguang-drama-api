@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-15 18:18",
+  "checked": "2026-12-15 21:19",
   "result": "broken",
-  "message": "接口失效，自動修復沒成功：✗ 劇集詳情（108 ms）頁面沒有 _ROUTER_DATA",
+  "message": "需要更新 APK：紅果網站詳情頁隨機回傳反爬蟲 JS 驗證頁（沒有 _ROUTER_DATA，約三到四成機率），patch.js 改不到詳情抓取流程，App 須改用 App 接口 /novel/player/video_detail/v1/ 取劇集詳情",
   "version": 1
 }
