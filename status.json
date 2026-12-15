@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-15 00:17",
-  "result": "ok",
-  "message": "接口正常",
+  "checked": "2026-12-15 12:17",
+  "result": "broken",
+  "message": "接口失效，自動修復沒成功：✗ 劇集詳情（107 ms）頁面沒有 _ROUTER_DATA",
   "version": 1
 }
