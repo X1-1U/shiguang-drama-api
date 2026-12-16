@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-16 15:18",
-  "result": "ok",
-  "message": "接口正常（已看過上游改動）",
+  "checked": "2026-12-16 18:18",
+  "result": "broken",
+  "message": "需要更新 APK：紅果網站詳情頁已全面回傳反爬蟲 JS 驗證頁（__ac_nonce，實測 10/10 沒有 _ROUTER_DATA），patch.js 改不到詳情抓取流程；註冊、分集、播放、下載仍正常，App 須改用 App 接口 /novel/player/video_detail/v1/ 取劇集詳情",
   "version": 1
 }
