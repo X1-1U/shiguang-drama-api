@@ -1,6 +1,6 @@
 {
-  "checked": "2026-12-17 03:18",
+  "checked": "2026-12-17 06:17",
   "result": "broken",
-  "message": "需要更新 APK：紅果官網詳情頁仍回傳反爬蟲驗證頁（__ac_nonce，沒有 _ROUTER_DATA），patch.js 改不到；網頁 UA 寫死在 App 裡，webBase 又是目錄和詳情共用，App 須照上游 9.9.1 改用 App 接口 /novel/player/video_detail/v1/ 取劇集詳情",
+  "message": "需要更新 APK：紅果官網詳情頁仍回傳反爬蟲驗證頁（__ac_nonce，沒有 _ROUTER_DATA），上游這輪沒有新提交，patch.js 改不到；App 須照上游 9.9.1 改用 App 接口 /novel/player/video_detail/v1/ 取劇集詳情",
   "version": 1
 }
