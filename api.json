@@ -1,7 +1,7 @@
 {
-  "version": 1,
-  "date": "2026-11-30",
-  "note": "初版（與 APK 內建相同）",
+  "version": 2,
+  "date": "2026-12-17",
+  "note": "修復播放：紅果收緊播放簽名檢查，改用新版簽名後可正常取得影片",
   "files": {
     "hongguo-module.js": {
       "url": "hongguo-module.js",
@@ -9,7 +9,7 @@
     },
     "patch.js": {
       "url": "patch.js",
-      "sha256": "978aa41474b90fbd3550dd2f0027c5355c414d26415b18db21896d4b7237ff08"
+      "sha256": "1e30057f4c1492d58e77ade5270199441926a96e65f345e9777788e67adf18f8"
     }
   },
   "minAppVersion": 1,
