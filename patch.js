@@ -3,7 +3,7 @@
 // 載入後再執行這個檔案。這裡放會跟著紅果改版的東西：
 //   1. __shiguangConfig：主機、路徑、User-Agent、註冊身份（App 端讀這份設定發請求）
 //   2. 覆寫上游的 playbackQuery / playbackV5Medusa（2026-11-23 起的裝置可信度要求；2026-12-17 medusa 改精簡形態）
-//   3. __shiguangSign：App 呼叫的簽名入口
+//   3. __shiguangSign：App 呼叫的簽名入口（2026-12-18 起分集清單、video_tab 改走 551 版 Argus/Ladon）
 // 接口包可以遠端熱更新（見 ApiPack.kt），改這裡不必重裝 APK。
 
 var __shiguangConfig = {
@@ -114,9 +114,172 @@ playbackV5Medusa = function (queryHash, f13, ts, who, nowMs) {
   return host.base64Encode(concatBytes(prefix, [nonce & 255, (nonce >>> 8) & 255, 0, 1], encrypted));
 };
 
+// 2026-12-18：紅果把分集清單 /novel/player/video_detail/v1/ 和 video_tab 改成只收「551」版 X-Argus/X-Ladon，
+// 帶 V5（Helios/Medusa）一律回 200＋空白（上游模組自帶的 3ccc 版 Argus 在 video_tab 也是空白）。
+// 照 jackotom/hongguo-drama 10.0（f4cd9b3）src/native/app-source.js 改用 auth 'player'，簽名移植自同版
+// src/native/playback-signature.js（GPL-3.0-only；其上游為 N3urda/hongguoTV、ch6vip/fqapp，同為 GPL-3.0-only）。
+// 實測 App 送的未壓縮 JSON 正文、現有 playbackQuery、App 的 User-Agent 都能過。
+// App 沒有 host.aesCbcEncrypt，這裡用純 JS 的 AES-128-CBC。
+var __shiguangPlayerSignedPaths = ["/novel/player/video_detail/v1/", "/reading/bookapi/video_tab/multi_video_model/v1/"];
+
+var __aesSbox = null, __aesKeyCache = null;
+function __aesTables() {
+  if (__aesSbox !== null) return __aesSbox;
+  const sbox = new Uint8Array(256);
+  let p = 1, q = 1;
+  do {
+    p = p ^ ((p << 1) & 255) ^ (p & 128 ? 0x1b : 0);
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 0x09;
+    const x = q ^ ((q << 1) | (q >>> 7)) ^ ((q << 2) | (q >>> 6)) ^ ((q << 3) | (q >>> 5)) ^ ((q << 4) | (q >>> 4));
+    sbox[p] = (x ^ 0x63) & 255;
+  } while (p !== 1);
+  sbox[0] = 0x63;
+  __aesSbox = sbox;
+  return sbox;
+}
+function __aesExpand(key) {
+  const sbox = __aesTables();
+  const w = new Uint8Array(176);
+  for (let i = 0; i < 16; i++) w[i] = key[i];
+  let rcon = 1;
+  for (let i = 16; i < 176; i += 4) {
+    let t0 = w[i - 4], t1 = w[i - 3], t2 = w[i - 2], t3 = w[i - 1];
+    if (i % 16 === 0) {
+      const s = t0;
+      t0 = sbox[t1] ^ rcon; t1 = sbox[t2]; t2 = sbox[t3]; t3 = sbox[s];
+      rcon = ((rcon << 1) ^ (rcon & 128 ? 0x1b : 0)) & 255;
+    }
+    w[i] = w[i - 16] ^ t0; w[i + 1] = w[i - 15] ^ t1; w[i + 2] = w[i - 14] ^ t2; w[i + 3] = w[i - 13] ^ t3;
+  }
+  return w;
+}
+function __aesXtime(b) { return ((b << 1) ^ (b & 128 ? 0x1b : 0)) & 255; }
+function __aesBlock(w, s) {
+  const sbox = __aesTables();
+  for (let i = 0; i < 16; i++) s[i] ^= w[i];
+  for (let round = 1; round <= 10; round++) {
+    const t = new Uint8Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) t[c * 4 + r] = sbox[s[((c + r) % 4) * 4 + r]];
+    if (round < 10) {
+      for (let c = 0; c < 4; c++) {
+        const a0 = t[c * 4], a1 = t[c * 4 + 1], a2 = t[c * 4 + 2], a3 = t[c * 4 + 3], all = a0 ^ a1 ^ a2 ^ a3;
+        t[c * 4] ^= all ^ __aesXtime(a0 ^ a1); t[c * 4 + 1] ^= all ^ __aesXtime(a1 ^ a2);
+        t[c * 4 + 2] ^= all ^ __aesXtime(a2 ^ a3); t[c * 4 + 3] ^= all ^ __aesXtime(a3 ^ a0);
+      }
+    }
+    for (let i = 0; i < 16; i++) s[i] = t[i] ^ w[round * 16 + i];
+  }
+}
+// AES-128-CBC，不另外補位（呼叫端已用 pad16 對齊 16 位元組）。
+function __aesCbcEncrypt(key, iv, data) {
+  if (__aesKeyCache === null || __aesKeyCache.key !== host.hexEncode(key)) {
+    __aesKeyCache = { key: host.hexEncode(key), w: __aesExpand(key) };
+  }
+  const w = __aesKeyCache.w;
+  const out = new Uint8Array(data.length);
+  const block = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) block[i] = iv[i];
+  for (let offset = 0; offset < data.length; offset += 16) {
+    for (let i = 0; i < 16; i++) block[i] ^= data[offset + i];
+    __aesBlock(w, block);
+    for (let i = 0; i < 16; i++) out[offset + i] = block[i];
+  }
+  return out;
+}
+
+var __argus551Rounds = null;
+function __argus551Simon(data) {
+  if (__argus551Rounds === null) {
+    const key = host.hexDecode("fc78e0a9657a0c748ce51559903ccf03510e51d3cff232d71343e88a321c5304");
+    const rounds = [];
+    for (let index = 0; index < 4; index++) rounds.push(readU64(key, index * 8));
+    for (let index = 4; index < 72; index++) {
+      let mixed = rotl64(rounds[index - 1], -3) ^ rounds[index - 3];
+      mixed ^= rotl64(mixed, -1);
+      rounds.push((~rounds[index - 4] & mask64) ^ mixed ^ ((0x3dc94c3a046d678bn >> BigInt((index - 4) % 62)) & 1n) ^ 3n);
+    }
+    __argus551Rounds = rounds;
+  }
+  for (let offset = 0; offset < data.length; offset += 16) {
+    let left = readU64(data, offset);
+    let right = readU64(data, offset + 8);
+    for (const round of __argus551Rounds) {
+      const next = left ^ (rotl64(right, 1) & rotl64(right, 8)) ^ rotl64(right, 2) ^ round;
+      left = right;
+      right = next;
+    }
+    writeU64(data, offset, left);
+    writeU64(data, offset + 8, right);
+  }
+  return data;
+}
+
+function __argus551(rawQuery, bodyMd5, stamp, aid, deviceId, versionName) {
+  const counters = [];
+  varintField(counters, 1, 1); varintField(counters, 2, 1); varintField(counters, 3, 1); varintField(counters, 7, 0xc792eccc);
+  const environment = [];
+  bytesField(environment, 1, host.utf8Encode("NX551J")); varintField(environment, 2, 8196); varintField(environment, 4, 0x80e0d800);
+  const message = [];
+  varintField(message, 1, 1077940818);
+  varintField(message, 2, 2);
+  varintField(message, 3, u32le(host.randomBytes(4), 0));
+  bytesField(message, 4, host.utf8Encode(aid));
+  bytesField(message, 5, host.utf8Encode(deviceId));
+  bytesField(message, 6, host.utf8Encode("1611921764"));
+  bytesField(message, 7, host.utf8Encode(versionName));
+  bytesField(message, 8, host.utf8Encode("v04.04.05-ov-android"));
+  varintField(message, 9, 134744640);
+  bytesField(message, 10, new Uint8Array(8));
+  varintField(message, 11, 0);
+  varintField(message, 12, stamp * 2);
+  bytesField(message, 13, sliceBytes(sm3(bodyMd5 === null ? new Uint8Array(16) : bodyMd5), 0, 6));
+  bytesField(message, 14, sliceBytes(sm3(rawQuery === "" ? new Uint8Array(16) : host.utf8Encode(rawQuery)), 0, 6));
+  bytesField(message, 15, counters);
+  bytesField(message, 16, []);
+  bytesField(message, 20, host.utf8Encode("none"));
+  varintField(message, 21, 738);
+  bytesField(message, 23, environment);
+  varintField(message, 25, 2);
+  const magic = [0xf2, 0xf7, 0xfc, 0xff, 0xf2, 0xf7, 0xfc, 0xff];
+  const framed = concatBytes(magic, __argus551Simon(pad16(new Uint8Array(message))), host.hexDecode("eafb2cfe8568519154"));
+  for (let index = 8; index < framed.length; index++) framed[index] ^= magic[index % 8];
+  framed.reverse();
+  const container = pad16(concatBytes(framed, host.utf8Encode("ao")));
+  return host.base64Encode(concatBytes([0xf2, 0x81], __aesCbcEncrypt(host.hexDecode("d31e3718288a1027baab59f146a09a9c"),
+                                                                   host.hexDecode("ea180a0336ed352fcd24e4d50018ae54"), container)));
+}
+
+function __shiguangPlayerSign(rawQuery, body, aid, deviceId, versionName, nowMs) {
+  const stamp = Math.floor(nowMs / 1000) >>> 0;
+  const bodyMd5 = body === null || body.length === 0 ? null : host.md5(body);
+  const headers = {
+    "X-Khronos": String(stamp),
+    "X-SS-Req-Ticket": String(stamp * 1000),
+    "X-Argus": __argus551(rawQuery, bodyMd5, stamp, aid, deviceId, versionName),
+    "X-Ladon": ladon(aid, stamp, host.randomBytes(4), aid)
+  };
+  if (bodyMd5 !== null) {
+    headers["X-SS-STUB"] = host.hexEncode(bodyMd5).toUpperCase();
+    headers["Content-Type"] = "application/json; charset=utf-8";
+  }
+  return headers;
+}
+
+function __shiguangUsesPlayerSign(base) {
+  const path = String(base).replace(/^https?:\/\/[^\/]+/, "").split("?")[0];
+  return __shiguangPlayerSignedPaths.indexOf(path) >= 0;
+}
+
 function __shiguangSign(base, deviceId, installId, cdid, egdi, body, extra, nowMs) {
   __shiguangCdid = cdid; __shiguangEgdi = egdi; __shiguangField21 = body === null ? 377 : 312;
   const query = Object.assign(playbackQuery(deviceId, installId), extra || {});
+  if (__shiguangUsesPlayerSign(base)) {
+    query._rticket = String(nowMs);
+    const rawQuery = encodeQuery(query);
+    const headers = __shiguangPlayerSign(rawQuery, body === null ? null : host.utf8Encode(body), query.aid,
+                                         query.device_id, query.version_name, nowMs);
+    return JSON.stringify({ url: base + "?" + rawQuery, headers });
+  }
   const bytes = body === null ? new Uint8Array(0) : host.utf8Encode(body);
   const signed = signPlaybackV5(base, query, bytes, nowMs);
   return JSON.stringify({ url: signed.url, headers: signed.headers });

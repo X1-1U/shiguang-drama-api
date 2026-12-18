@@ -1,7 +1,7 @@
 {
-  "version": 2,
-  "date": "2026-12-17",
-  "note": "修復播放：紅果收緊播放簽名檢查，改用新版簽名後可正常取得影片",
+  "version": 3,
+  "date": "2026-12-18",
+  "note": "修復分集清單與播放：紅果改了分集和播放地址的簽名，已換成新簽名",
   "files": {
     "hongguo-module.js": {
       "url": "hongguo-module.js",
@@ -9,7 +9,7 @@
     },
     "patch.js": {
       "url": "patch.js",
-      "sha256": "1e30057f4c1492d58e77ade5270199441926a96e65f345e9777788e67adf18f8"
+      "sha256": "f4ea0f36720e0ca5629bf9ac0b3f6cc0a9ae3296bca7bd20660fce25cac68d0f"
     }
   },
   "minAppVersion": 1,
