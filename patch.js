@@ -2,7 +2,7 @@
 // 拾光短劇「接口包」的一部分：hongguo-module.js（上游 guoapp-modules/hongguo，GPL-3.0，未修改）
 // 載入後再執行這個檔案。這裡放會跟著紅果改版的東西：
 //   1. __shiguangConfig：主機、路徑、User-Agent、註冊身份（App 端讀這份設定發請求）
-//   2. 覆寫上游的 playbackQuery / playbackV5Medusa（2026-11-23 起的裝置可信度要求；2026-12-17 medusa 改精簡形態）
+//   2. 覆寫上游的 playbackQuery / playbackV5Medusa（2026-11-23 起的裝置可信度要求；2026-12-17 medusa 改精簡形態；2026-12-24 改回完整裝置畫像）
 //   3. __shiguangSign：App 呼叫的簽名入口（2026-12-18 起分集清單、video_tab 改走 551 版 Argus/Ladon）
 // 接口包可以遠端熱更新（見 ApiPack.kt），改這裡不必重裝 APK。
 
@@ -54,7 +54,7 @@ function __pb(fields) {
 
 var __shiguangCdid = "";
 var __shiguangEgdi = "";
-var __shiguangField21 = 312;
+var __shiguangField21 = 369;
 
 playbackQuery = function (deviceId, installId) {
   const values = {
@@ -70,9 +70,11 @@ playbackQuery = function (deviceId, installId) {
   return values;
 };
 
-// 2026-12-17：紅果收緊 medusa 檢查，舊的完整裝置畫像（field15 305/4/…、多餘環境欄位）一律回 200＋空白。
-// 改照 jackotom/hongguo-drama v9.9.2 src/native/playback-v5.js 的 medusa（GPL-3.0）：精簡裝置欄位、
-// field15 全 1、旗標 8 個零位元組；field21 無正文 GET（video_tab）用 377，有正文 POST 用 312（實測各自才會過）。
+// 2026-12-17：紅果收緊 medusa 檢查，改照 jackotom/hongguo-drama v9.9.2 的精簡形態。
+// 2026-12-24：紅果又要完整裝置畫像，精簡版的 multi_video_model 一律 200＋空白。照 jackotom/hongguo-drama
+// 10.2.8（9c878f8「修复 App 取源空响应签名」）src/native/playback-v5.js 的 medusa（GPL-3.0-only；
+// 其上游為 N3urda/hongguoTV 69f219e/b993185）：裝置 token = "A"+nonce 同時放裝置欄位 5 與訊息欄位 16、
+// 補回裝置／環境欄位（含 float 零值）、field15 計數改 305/4/694367/1621072674、field21 一律 369、旗標仍是 8 個零位元組。
 playbackV5Medusa = function (queryHash, f13, ts, who, nowMs) {
   if (playbackV5Process === null) {
     playbackV5Process = {
@@ -80,20 +82,28 @@ playbackV5Medusa = function (queryHash, f13, ts, who, nowMs) {
       started: nowMs
     };
   }
-  const token = playbackV5Process.nonce;
+  const token = "A" + playbackV5Process.nonce;
   const started = playbackV5Process.started;
   const flags = new Uint8Array(8);
-  const did = who.device_id, type = who.device_type;
+  const did = who.device_id, type = who.device_type, brand = who.device_brand || "HONOR";
+  const envLaunch = Math.floor(Math.random() * 21) + 100;
+  const envPid = Math.floor(Math.random() * 2000) + 10001;
   const deviceInfo = __pb([
-    [1, 1], [2, 2], [3, "8662"], [4, did], [5, token], [6, "!noperm!"], [12, "Asia/Shanghai,8"], [13, "zh_CN"],
-    [22, who.os_version], [25, started], [30, type], [31, "HONOR"], [32, type], [34, "HONOR"]
+    [1, 1], [2, 2], [3, "8662"], [4, did], [5, token], [6, "!noperm!"], [7, -888888], [8, -888888], [9, 3],
+    [10, -888888], [11, "!notset!"], [12, "Asia/Shanghai,8"], [13, "zh_CN"], [14, 4],
+    [16, 0, "f"], [17, 0, "f"], [18, 0, "f"], [19, 0, "f"], [20, 0, "f"], [21, 0, "f"],
+    [22, who.os_version], [23, 41], [24, 36], [25, started], [26, started], [27, started], [28, nowMs], [29, -1],
+    [30, type], [31, brand], [32, type], [33, type], [34, brand], [35, brand], [36, brand], [38, 31]
   ]);
-  const env = __pb([[6, "v04.10.03.04-bugfix"], [8, who.channel], [12, deviceInfo], [14, who.version_name]]);
+  const env = __pb([
+    [1, envLaunch], [2, 247235599], [3, 247235596], [5, 7], [6, "v04.10.03.04-bugfix"], [7, envPid],
+    [8, who.channel], [12, deviceInfo], [13, __pb([[1, ts], [2, -2], [4, 200]])], [14, who.version_name]
+  ]);
   const message = __pb([
     [1, playbackV5Magic], [2, 5], [3, u32le(host.randomBytes(4), 0)], [4, "8662"],
     [5, did], [6, "646637794"], [7, who.version_name], [8, "v04.10.03-ml-android"],
     [9, 0x040a0300], [10, flags], [12, ts], [13, f13], [14, sliceBytes(queryHash, 0, 6)],
-    [15, __pb([[1, 1], [2, 1], [3, 1], [5, 1]])], [17, ts], [20, "none"],
+    [15, __pb([[1, 305], [2, 4], [3, 694367], [5, 1621072674]])], [16, token], [17, ts], [20, "none"],
     [21, __shiguangField21], [23, env],
     [24, '{"cmr":16777216,"cmr2":16777216,"un_h":11,"vpn":0,"kd":0,"dyn":"","do":1,"tk":true}']
   ]);
@@ -271,7 +281,7 @@ function __shiguangUsesPlayerSign(base) {
 }
 
 function __shiguangSign(base, deviceId, installId, cdid, egdi, body, extra, nowMs) {
-  __shiguangCdid = cdid; __shiguangEgdi = egdi; __shiguangField21 = body === null ? 377 : 312;
+  __shiguangCdid = cdid; __shiguangEgdi = egdi;
   const query = Object.assign(playbackQuery(deviceId, installId), extra || {});
   if (__shiguangUsesPlayerSign(base)) {
     query._rticket = String(nowMs);

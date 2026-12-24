@@ -1,7 +1,7 @@
 {
-  "version": 3,
-  "date": "2026-12-18",
-  "note": "修復分集清單與播放：紅果改了分集和播放地址的簽名，已換成新簽名",
+  "version": 4,
+  "date": "2026-12-24",
+  "note": "修復紅果播放取源空白：播放簽名改用新版完整裝置資訊",
   "files": {
     "hongguo-module.js": {
       "url": "hongguo-module.js",
@@ -9,7 +9,7 @@
     },
     "patch.js": {
       "url": "patch.js",
-      "sha256": "f4ea0f36720e0ca5629bf9ac0b3f6cc0a9ae3296bca7bd20660fce25cac68d0f"
+      "sha256": "2fa279ede547f3bfc722df5ab06bb2a75fb530cdfb4e88dec1ccb19acf894de2"
     }
   },
   "minAppVersion": 1,
